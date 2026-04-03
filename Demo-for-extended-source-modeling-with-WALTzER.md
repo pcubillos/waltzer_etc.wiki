@@ -98,12 +98,87 @@ ax.set_title("Flux scaled by with of the slit")
 plt.savefig('fig_waltzer_source_profile.png', dpi=300)
 ```
 
-<img width="600" alt="fig_waltzer_source_profile" src="https://github.com/user-attachments/assets/6f9e33e3-2e5c-4355-b844-962c3bbd59c4" />
+<img width="500" alt="fig_waltzer_source_profile" src="https://github.com/user-attachments/assets/6f9e33e3-2e5c-4355-b844-962c3bbd59c4" />
 
 
 ## Compute WALTzER 2D data (cross-dispersion vs spectral)
 
-TBD
+This example simulates a comet's observation combining a radiance spectrum (in mJy arcsec⁻²) modeled as a power-law source.
+The example spectrum can be downloaded from this link: [psg_comet_radiance.txt](https://github.com/pcubillos/waltzer_etc/blob/main/psg_comet_radiance.txt
+)
+
+```python
+import waltzer_etc as waltz
+import waltzer_etc.extended as wex
+import numpy as np
+import matplotlib.pyplot as plt
+plt.ion()
+
+# This sample spectrum can be downloaded from here: https://github.com/pcubillos/waltzer_etc/blob/main/psg_comet_radiance.txt
+# Read source spectrum: wl(um) and intensity (mJy arcsec⁻²)
+s_file = 'psg_comet_radiance.txt'
+source_spectrum = np.loadtxt(s_file, unpack=True)
+
+radius = 5.0
+pow_law_index = 0.4
+det = waltz.Detector('vis')
+slit_pos = 'medium'
+source_2d, xd_arcsec, d_arcsec, xd_loc, disp_loc = wex.power_law_source(
+    radius, pow_law_index, det.band, slit_pos,
+)
+ax = wex.display_2d_source(source_2d, xd_loc, disp_loc, radius)
+
+obs = wex.image_to_detector(
+    source_2d, xd_arcsec, d_arcsec, source_spectrum, det,
+)
+
+# Unpack outputs and display source (only corrected by throughput)
+variances, cross_disp, slit_area, wl, half_widths, throughput = obs
+source, background, dark, read_noise, sys_noise = variances
+
+fs = 12
+fig = plt.figure(11)
+plt.clf()
+fig.set_size_inches(7, 6)
+plt.subplots_adjust(0.09, 0.09, 0.99, 0.95)
+ax = plt.subplot(111)
+cm = plt.pcolormesh(wl, cross_disp, source/throughput)
+ax.set_title(f'Source: WALTzER {det.band.upper()} channel')
+ax.set_xlabel(r'Wavelength ($\mathrm{\mu}$m)', fontsize=fs)
+ax.set_ylabel('Cross-dispersion (arcsec)', fontsize=fs)
+ax.tick_params(direction='in', which='both', labelsize=fs-1, color='w')
+bx = plt.colorbar(cm, pad=0.03)
+bx.ax.tick_params(direction='in', which='both', labelsize=fs-1, color='w')
+bx.set_label(r'Flux (e$^{-}$ s$^{-1}$)', fontsize=fs)
+plt.savefig('fig_waltzer_2D_detector_source.png', dpi=300)
+```
+<img width="600" alt="fig_waltzer_2D_detector_source" src="https://github.com/user-attachments/assets/ed705eb5-e293-4e34-9f83-8780ec0aeba7" />
+
+Note the flux level along the cross-dispersion axis varies because of the change in the slit width.  This can be pseudo-corrected scaling by the `slit_area` array (a decent correction as long as there's no strong flux variation along the dispersion axis).  The script below shows the source + background scaled by both throughput and slit width.
+
+```python
+# Plot source and sky (correct throughput and slit width)
+width0 = slit_area[np.searchsorted(cross_disp, xd_loc)]
+width_scale = np.expand_dims(width0 / slit_area, axis=1)
+image = (source+background)/throughput * width_scale
+
+fs = 12
+fig = plt.figure(12)
+plt.clf()
+fig.set_size_inches(7, 6)
+plt.subplots_adjust(0.09, 0.09, 0.99, 0.95)
+ax = plt.subplot(111)
+cm = plt.pcolormesh(wl, cross_disp, image)
+ax.set_title(f'Source + background: WALTzER {det.band.upper()} channel')
+ax.set_xlabel(r'Wavelength ($\mathrm{\mu}$m)', fontsize=fs)
+ax.set_ylabel('Cross-dispersion (arcsec)', fontsize=fs)
+ax.tick_params(direction='in', which='both', labelsize=fs-1, color='w')
+bx = plt.colorbar(cm, pad=0.03)
+bx.ax.tick_params(direction='in', which='both', labelsize=fs-1, color='w')
+bx.set_label(r'Flux (e$^{-}$ s$^{-1}$)', fontsize=fs)
+```
+
+<img width="600" alt="fig_waltzer_2D_detector_source_background" src="https://github.com/user-attachments/assets/9b4ef3da-ed59-4401-9375-00310db51129" />
 
 ## Simulate WALTzER spectra
 
