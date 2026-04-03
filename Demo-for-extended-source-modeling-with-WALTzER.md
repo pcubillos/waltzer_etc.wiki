@@ -2,10 +2,10 @@
 
 ### Index
 
-- [Power-law Sources](#generate-power-law-sources)
+- [Power-law Sources](#generate-power-law-sources) (the basics)
 - [Cross-dispersion Profile](#integrate-a-2d-source)
-- [WALTzER 2D data](#compute-waltzer-2d-data-cross-dispersion-vs-spectral)
-- [WALTzER Simulations](#simulate-waltzer-spectra)
+- [WALTzER 2D data](#compute-waltzer-2d-data-cross-dispersion-vs-spectral) 
+- [WALTzER Simulations](#simulate-waltzer-spectra)  (end-to-end example)
 
 ## Generate power-law sources
 
@@ -104,8 +104,17 @@ plt.savefig('fig_waltzer_source_profile.png', dpi=300)
 ## Compute WALTzER 2D data (cross-dispersion vs spectral)
 
 This example simulates a comet's observation combining a radiance spectrum (in mJy arcsec⁻²) modeled as a power-law source.
-The example spectrum can be downloaded from this link: [psg_comet_radiance.txt](https://github.com/pcubillos/waltzer_etc/blob/main/psg_comet_radiance.txt
-)
+The example spectrum can be downloaded from this link: [psg_comet_radiance.txt](https://github.com/pcubillos/waltzer_etc/blob/main/psg_comet_radiance.txt)
+
+The main function here is `image_to_detector()`, which simulates a WALTzER observation. This function returns the variance rate (e⁻ s⁻¹ pixel⁻¹) over the 2D-detector, as a function of the cross-dispersion (`cross_disp`) and wavelength (`wl`) arrays. The components of the variances are:
+
+- `source`: source's (poisson noise) variance (= source emission)
+- `background`: sky background (poisson noise) variance (= sky emission)
+- `dark`: dark variance
+- `read_noise`: read-noise variance
+- `sys_noise`: all other systematic variances
+
+Additional arrays, provide extra info to detrend the detector spectral sensitivity (`throughput`) and variable slit width (`slit_area`). See the examples below:
 
 ```python
 import waltzer_etc as waltz
